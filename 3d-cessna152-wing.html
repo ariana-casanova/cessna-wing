@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cessna 152 Wing - Hazard Identification Module</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, #0a1628 0%, #0d2137 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 2px solid #1e5a96;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: #4da6ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 20px rgba(77, 166, 255, 0.5);
+        }
+
+        .header p {
+            margin-top: 8px;
+            color: #7ab8ed;
+            font-size: 0.95rem;
+        }
+
+        .aircraft-badge {
+            display: inline-block;
+            background: rgba(77, 166, 255, 0.2);
+            border: 1px solid #4da6ff;
+            border-radius: 20px;
+            padding: 5px 15px;
+            margin-top: 10px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: #4da6ff;
+        }
+
+        .instructions {
+            background: rgba(30, 90, 150, 0.15);
+            border: 1px solid #1e5a96;
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .instructions p {
+            color: #a0c4e8;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .controls-hint {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .hint-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: #7ab8ed;
+        }
+
+        .hint-icon {
+            width: 24px;
+            height: 24px;
+            background: rgba(77, 166, 255, 0.2);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .viewer-container {
+            position: relative;
+            width: 100%;
+            height: 450px;
+            background: rgba(10, 22, 40, 0.9);
+            border: 2px solid #1e5a96;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        #canvas3d {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .part-label-3d {
+            position: absolute;
+            background: rgba(10, 30, 50, 0.95);
+            border: 1px solid #4da6ff;
+            border-radius: 6px;
+            padding: 8px 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+            max-width: 200px;
+        }
+
+        .part-label-3d h4 {
+            font-family: 'Share Tech Mono', monospace;
+            color: #4da6ff;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+
+        .part-label-3d p {
+            color: #a0c4e8;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .legend-item {
+            background: rgba(30, 90, 150, 0.15);
+            border: 1px solid #1e5a96;
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .legend-item:hover {
+            background: rgba(30, 90, 150, 0.3);
+            border-color: #4da6ff;
+        }
+
+        .legend-item.active {
+            background: rgba(77, 166, 255, 0.2);
+            border-color: #4da6ff;
+        }
+
+        .legend-item span {
+            font-family: 'Share Tech Mono', monospace;
+            color: #7ab8ed;
+            font-size: 0.8rem;
+        }
+
+        .info-panel {
+            background: rgba(10, 22, 40, 0.9);
+            border: 2px solid #1e5a96;
+            border-radius: 12px;
+            padding: 20px;
+            display: none;
+        }
+
+        .info-panel.active {
+            display: block;
+        }
+
+        .info-panel h2 {
+            font-family: 'Share Tech Mono', monospace;
+            color: #4da6ff;
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .info-section {
+            margin-bottom: 15px;
+        }
+
+        .info-section h3 {
+            color: #4da6ff;
+            font-size: 1rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-section h3::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            background: #4da6ff;
+            border-radius: 2px;
+        }
+
+        .info-section p {
+            color: #c0d8f0;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        .info-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .info-section ul li {
+            color: #c0d8f0;
+            padding: 6px 0;
+            padding-left: 18px;
+            position: relative;
+            font-size: 0.9rem;
+        }
+
+        .info-section ul li::before {
+            content: '▸';
+            position: absolute;
+            left: 0;
+            color: #4da6ff;
+        }
+
+        .hazard-section {
+            background: rgba(255, 77, 77, 0.1);
+            border: 1px solid #ff4d4d;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .hazard-section h3 {
+            color: #ff4d4d;
+        }
+
+        .hazard-section h3::before {
+            background: #ff4d4d;
+        }
+
+        .hazard-section ul li::before {
+            color: #ff4d4d;
+        }
+
+        .close-info {
+            background: none;
+            border: 1px solid #4da6ff;
+            color: #4da6ff;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 0.9rem;
+            margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .close-info:hover {
+            background: #4da6ff;
+            color: #0a1628;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 50;
+        }
+
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(10, 30, 50, 0.9);
+            border: 1px solid #4da6ff;
+            border-radius: 6px;
+            color: #4da6ff;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(77, 166, 255, 0.2);
+        }
+
+        .reset-btn {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(10, 30, 50, 0.9);
+            border: 1px solid #4da6ff;
+            border-radius: 6px;
+            color: #4da6ff;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            z-index: 50;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .reset-btn:hover {
+            background: rgba(77, 166, 255, 0.2);
+        }
+
+        .specs-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            background: rgba(30, 90, 150, 0.1);
+            border: 1px solid #1e5a96;
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+        }
+
+        .spec-item {
+            text-align: center;
+        }
+
+        .spec-item .label {
+            font-size: 0.75rem;
+            color: #7ab8ed;
+            text-transform: uppercase;
+        }
+
+        .spec-item .value {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            color: #4da6ff;
+        }
+
+        @media (max-width: 768px) {
+            .viewer-container {
+                height: 350px;
+            }
+            .specs-bar {
+                gap: 15px;
+            }
+            .spec-item .value {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>✈ 3D Wing Structure Module</h1>
+            <p>Interactive Hazard Identification System</p>
+            <div class="aircraft-badge">CESSNA 152</div>
+        </header>
+
+        <div class="specs-bar">
+            <div class="spec-item">
+                <div class="label">Wingspan</div>
+                <div class="value">33 ft 4 in</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Wing Area</div>
+                <div class="value">160 sq ft</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Airfoil</div>
+                <div class="value">NACA 2412</div>
+            </div>
+            <div class="spec-item">
+                <div class="label">Fuel Capacity</div>
+                <div class="value">26 gal</div>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <p>Explore the 3D wing model by rotating, zooming, and clicking on parts to learn about hazards.</p>
+            <div class="controls-hint">
+                <div class="hint-item">
+                    <div class="hint-icon">👆</div>
+                    <span>Drag to rotate</span>
+                </div>
+                <div class="hint-item">
+                    <div class="hint-icon">🔍</div>
+                    <span>Pinch/Scroll to zoom</span>
+                </div>
+                <div class="hint-item">
+                    <div class="hint-icon">👇</div>
+                    <span>Click part for info</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="viewer-container">
+            <canvas id="canvas3d"></canvas>
+            <div class="part-label-3d" id="hoverLabel">
+                <h4>Part Name</h4>
+                <p>Click for details</p>
+            </div>
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomIn">+</button>
+                <button class="zoom-btn" id="zoomOut">−</button>
+            </div>
+            <button class="reset-btn" id="resetView">↺ Reset View</button>
+        </div>
+
+        <div class="legend">
+            <div class="legend-item" data-part="spar" onclick="showInfo('spar')">
+                <span>01 — MAIN SPAR</span>
+            </div>
+            <div class="legend-item" data-part="ribs" onclick="showInfo('ribs')">
+                <span>02 — WING RIBS</span>
+            </div>
+            <div class="legend-item" data-part="skin" onclick="showInfo('skin')">
+                <span>03 — WING SKIN</span>
+            </div>
+            <div class="legend-item" data-part="fueltank" onclick="showInfo('fueltank')">
+                <span>04 — FUEL TANK</span>
+            </div>
+            <div class="legend-item" data-part="aileron" onclick="showInfo('aileron')">
+                <span>05 — AILERON</span>
+            </div>
+            <div class="legend-item" data-part="flap" onclick="showInfo('flap')">
+                <span>06 — FLAP</span>
+            </div>
+            <div class="legend-item" data-part="strut" onclick="showInfo('strut')">
+                <span>07 — WING STRUT</span>
+            </div>
+        </div>
+
+        <div class="info-panel" id="infoPanel">
+            <h2 id="infoTitle">Part Name</h2>
+            <div class="info-section">
+                <h3>Description</h3>
+                <p id="infoDescription"></p>
+            </div>
+            <div class="info-section">
+                <h3>Components</h3>
+                <ul id="infoComponents"></ul>
+            </div>
+            <div class="info-section hazard-section">
+                <h3>⚠ Safety Hazards</h3>
+                <ul id="infoHazards"></ul>
+            </div>
+            <button class="close-info" onclick="closeInfo()">Close</button>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // Part data for Cessna 152 Wing
+        const partsData = {
+            spar: {
+                title: "Main Spar",
+                description: "The main spar is the primary structural member of the wing, running from the fuselage to the wingtip. On the Cessna 152, it's an extruded aluminum I-beam that carries the majority of flight loads including lift, drag, and landing impact forces.",
+                components: [
+                    "Spar cap (upper and lower)",
+                    "Spar web",
+                    "Spar carry-through",
+                    "Wing attach fittings",
+                    "Bolt holes and bushings"
+                ],
+                hazards: [
+                    "STRUCTURAL CRITICAL — Any damage, corrosion, or cracks can cause catastrophic wing failure. Never drill unauthorized holes.",
+                    "CORROSION RISK — Inspect for corrosion especially around bolt holes and fittings. Dissimilar metal contact accelerates corrosion.",
+                    "OVERLOAD DAMAGE — Hard landings or turbulence can cause hidden spar damage. Requires NDT inspection after incidents.",
+                    "IMPROPER REPAIRS — Unauthorized repairs to spar structure can compromise airworthiness."
+                ]
+            },
+            ribs: {
+                title: "Wing Ribs",
+                description: "Wing ribs are stamped aluminum components that give the wing its airfoil shape (NACA 2412). They transfer aerodynamic loads from the skin to the spar and provide attachment points for control surfaces and systems.",
+                components: [
+                    "Nose ribs (leading edge)",
+                    "Main ribs",
+                    "Trailing edge ribs",
+                    "Rib cap strips",
+                    "Lightening holes"
+                ],
+                hazards: [
+                    "SHARP EDGES — Stamped aluminum ribs have sharp edges that can cause deep cuts. Always wear gloves.",
+                    "HIDDEN CORROSION — Ribs trap moisture and debris, leading to hidden corrosion. Inspect drain holes.",
+                    "FATIGUE CRACKS — Ribs develop cracks around lightening holes and attach points. Check during inspections.",
+                    "SKIN DELAMINATION — Improperly secured ribs cause skin buckling and aerodynamic issues."
+                ]
+            },
+            skin: {
+                title: "Wing Skin",
+                description: "The wing skin is made of 2024-T3 aluminum alloy sheets riveted to the internal structure. It forms the aerodynamic surface and carries shear loads. The Cessna 152 uses a semi-monocoque design where the skin is load-bearing.",
+                components: [
+                    "Upper skin panels",
+                    "Lower skin panels",
+                    "Leading edge skin",
+                    "Trailing edge skin",
+                    "Inspection panels/access doors"
+                ],
+                hazards: [
+                    "SHEET METAL CUTS — Aluminum skin edges are extremely sharp. Wear cut-resistant gloves.",
+                    "RIVET HAZARDS — Drilling out rivets produces sharp shavings. Eye protection mandatory.",
+                    "FUEL VAPOR EXPOSURE — Lower wing skin contacts fuel. Ensure proper ventilation when working.",
+                    "STATIC DISCHARGE — Wing skin can hold static charge. Ground aircraft before fueling or working.",
+                    "DENT DAMAGE — Dents weaken skin and can propagate cracks. Never step on wing without walk areas."
+                ]
+            },
+            fueltank: {
+                title: "Fuel Tank",
+                description: "The Cessna 152 has integral fuel tanks in each wing, holding 13 gallons per side (26 total). The tanks are formed by sealing the wing structure with fuel-resistant sealant. Fuel is gravity-fed to the engine.",
+                components: [
+                    "Tank bays (sealed wing structure)",
+                    "Fuel filler cap",
+                    "Fuel quantity sender",
+                    "Fuel sump drain",
+                    "Vent line",
+                    "Fuel selector valve"
+                ],
+                hazards: [
+                    "FIRE/EXPLOSION RISK — Avgas is highly flammable. No smoking, sparks, or open flames within 50 feet.",
+                    "FUEL VAPOR INHALATION — Fuel vapors are toxic. Work in ventilated areas, use respiratory protection for tank entry.",
+                    "STATIC IGNITION — Always ground aircraft and fuel truck before fueling. Static spark can ignite vapors.",
+                    "SKIN CONTACT — Prolonged fuel contact causes dermatitis. Wear nitrile gloves, wash skin immediately.",
+                    "SEALANT HAZARDS — Tank sealants contain toxic chemicals. Use proper PPE when resealing."
+                ]
+            },
+            aileron: {
+                title: "Aileron",
+                description: "The aileron is a hinged control surface on the trailing edge outboard section of each wing. It controls the aircraft's roll axis. When one aileron goes up, the other goes down, creating differential lift.",
+                components: [
+                    "Aileron spar",
+                    "Aileron ribs",
+                    "Aileron skin",
+                    "Hinge brackets",
+                    "Control horn",
+                    "Push-pull rod connection",
+                    "Balance weight"
+                ],
+                hazards: [
+                    "UNEXPECTED MOVEMENT — Ailerons can move suddenly from wind or control input. Keep hands clear of hinge area.",
+                    "CONTROL JAMMING — Loose hardware in wing can jam aileron. FOD check critical after any maintenance.",
+                    "BALANCE WEIGHT — Aileron balance weights are critical for flutter prevention. Never remove or modify.",
+                    "PINCH POINTS — Fingers can be crushed in hinge gaps. Never insert fingers when controls may move.",
+                    "IMPROPER RIGGING — Incorrectly rigged ailerons cause roll control issues. Follow maintenance manual precisely."
+                ]
+            },
+            flap: {
+                title: "Flap",
+                description: "The flap is a hinged surface on the trailing edge inboard section. The Cessna 152 uses manually-operated slotted flaps that extend to 10°, 20°, 30°, or 40° to increase lift and drag for takeoff and landing.",
+                components: [
+                    "Flap structure (spar, ribs, skin)",
+                    "Flap track and rollers",
+                    "Flap handle mechanism",
+                    "Flap position indicator",
+                    "Hinge points",
+                    "Flap gap seal"
+                ],
+                hazards: [
+                    "SUDDEN RETRACTION — Flaps can retract unexpectedly if handle released. Keep body clear of travel path.",
+                    "PINCH/CRUSH HAZARD — Flap tracks can crush fingers. Never reach into track mechanism.",
+                    "SPRING TENSION — Flap return springs are under tension. Can cause injury if released improperly.",
+                    "GROUND CLEARANCE — Extended flaps have low ground clearance. Avoid damage when towing.",
+                    "ASYMMETRIC DEPLOYMENT — One flap extending more than other causes roll. Check rigging carefully."
+                ]
+            },
+            strut: {
+                title: "Wing Strut",
+                description: "The wing strut is a diagonal brace connecting the lower fuselage to the wing spar on high-wing Cessna aircraft. It carries tension loads during flight and compression loads on the ground, providing structural support.",
+                components: [
+                    "Strut tube (streamlined aluminum)",
+                    "Upper attach fitting (wing)",
+                    "Lower attach fitting (fuselage)",
+                    "Strut fairings",
+                    "Attach bolts and bushings",
+                    "Jury strut (if equipped)"
+                ],
+                hazards: [
+                    "CRITICAL STRUCTURE — Strut failure causes immediate wing separation. Never modify or drill strut.",
+                    "CORROSION INSPECTION — Internal corrosion not visible externally. Requires periodic internal inspection.",
+                    "ATTACH BOLT TORQUE — Improper torque causes fitting wear or bolt failure. Use calibrated torque wrench.",
+                    "FAIRING REMOVAL — Sharp edges under fairings. Wear gloves when removing for inspection.",
+                    "GROUND HANDLING — Strut can be damaged by ground equipment. Maintain clearance when towing."
+                ]
+            }
+        };
+
+        // Three.js setup
+        let scene, camera, renderer;
+        let parts = {};
+        let isRotating = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let currentRotation = { x: 0, y: 0 };
+        let cameraDistance = 6;
+        let raycaster, mouse;
+
+        function init() {
+            const container = document.getElementById('canvas3d');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a1628);
+
+            // Camera
+            camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+            camera.position.set(4, 3, 6);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ canvas: container, antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Raycaster for clicking
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0x4da6ff, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+
+            const directionalLight2 = new THREE.DirectionalLight(0x4da6ff, 0.3);
+            directionalLight2.position.set(-5, 3, -5);
+            scene.add(directionalLight2);
+
+            const bottomLight = new THREE.DirectionalLight(0x4da6ff, 0.2);
+            bottomLight.position.set(0, -5, 0);
+            scene.add(bottomLight);
+
+            // Create wing
+            createWing();
+
+            // Add grid
+            const gridHelper = new THREE.GridHelper(12, 24, 0x1e5a96, 0x0d2137);
+            gridHelper.position.y = -1.5;
+            scene.add(gridHelper);
+
+            // Event listeners
+            container.addEventListener('mousedown', onMouseDown);
+            container.addEventListener('mousemove', onMouseMove);
+            container.addEventListener('mouseup', onMouseUp);
+            container.addEventListener('mouseleave', onMouseUp);
+            container.addEventListener('wheel', onWheel);
+            container.addEventListener('click', onClick);
+
+            // Touch events
+            container.addEventListener('touchstart', onTouchStart);
+            container.addEventListener('touchmove', onTouchMove);
+            container.addEventListener('touchend', onTouchEnd);
+
+            // Zoom buttons
+            document.getElementById('zoomIn').addEventListener('click', () => {
+                cameraDistance = Math.max(3, cameraDistance - 0.5);
+                updateCamera();
+            });
+            document.getElementById('zoomOut').addEventListener('click', () => {
+                cameraDistance = Math.min(12, cameraDistance + 0.5);
+                updateCamera();
+            });
+            document.getElementById('resetView').addEventListener('click', resetView);
+
+            // Resize
+            window.addEventListener('resize', onResize);
+
+            // Start animation
+            animate();
+        }
+
+        function createWing() {
+            const group = new THREE.Group();
+            const wireMaterial = new THREE.LineBasicMaterial({ color: 0x4da6ff });
+
+            // Materials
+            const sparMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x2d5a7b,
+                shininess: 80,
+                transparent: true,
+                opacity: 0.95
+            });
+            const ribMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3a7ca5,
+                shininess: 60,
+                transparent: true,
+                opacity: 0.9
+            });
+            const skinMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x1a4a6e,
+                shininess: 40,
+                transparent: true,
+                opacity: 0.7,
+                side: THREE.DoubleSide
+            });
+            const fuelMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x4a90a4,
+                shininess: 100,
+                transparent: true,
+                opacity: 0.6
+            });
+            const aileronMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x5ba3c0,
+                shininess: 70
+            });
+            const flapMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x4a8fb0,
+                shininess: 70
+            });
+            const strutMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x3d7a9e,
+                shininess: 90
+            });
+
+            // Main Spar (I-beam running spanwise)
+            const sparGroup = new THREE.Group();
+            sparGroup.userData = { name: 'spar' };
+            
+            // Spar web
+            const sparWebGeo = new THREE.BoxGeometry(0.08, 0.4, 5);
+            const sparWeb = new THREE.Mesh(sparWebGeo, sparMaterial);
+            sparWeb.position.set(0, 0, 0);
+            sparWeb.userData = { name: 'spar' };
+            sparGroup.add(sparWeb);
+            
+            // Spar caps
+            const sparCapGeo = new THREE.BoxGeometry(0.25, 0.08, 5);
+            const sparCapTop = new THREE.Mesh(sparCapGeo, sparMaterial);
+            sparCapTop.position.set(0, 0.2, 0);
+            sparCapTop.userData = { name: 'spar' };
+            sparGroup.add(sparCapTop);
+            
+            const sparCapBottom = new THREE.Mesh(sparCapGeo, sparMaterial);
+            sparCapBottom.position.set(0, -0.2, 0);
+            sparCapBottom.userData = { name: 'spar' };
+            sparGroup.add(sparCapBottom);
+
+            // Spar wireframe
+            const sparWireGeo = new THREE.EdgesGeometry(sparWebGeo);
+            const sparWire = new THREE.LineSegments(sparWireGeo, wireMaterial);
+            sparWire.position.copy(sparWeb.position);
+            sparGroup.add(sparWire);
+
+            parts.spar = sparWeb;
+            group.add(sparGroup);
+
+            // Wing Ribs (multiple along span)
+            const ribPositions = [-2, -1.2, -0.4, 0.4, 1.2, 2];
+            ribPositions.forEach((z, index) => {
+                const ribShape = new THREE.Shape();
+                ribShape.moveTo(-0.8, 0);
+                ribShape.lineTo(-0.7, 0.15);
+                ribShape.lineTo(0.3, 0.1);
+                ribShape.lineTo(0.5, 0);
+                ribShape.lineTo(0.3, -0.08);
+                ribShape.lineTo(-0.7, -0.1);
+                ribShape.closePath();
+
+                const ribGeo = new THREE.ExtrudeGeometry(ribShape, { depth: 0.03, bevelEnabled: false });
+                const rib = new THREE.Mesh(ribGeo, ribMaterial);
+                rib.rotation.y = Math.PI / 2;
+                rib.position.set(0, 0, z);
+                rib.userData = { name: 'ribs' };
+                
+                if (index === 0) parts.ribs = rib;
+                
+                // Rib wireframe
+                const ribWireGeo = new THREE.EdgesGeometry(ribGeo);
+                const ribWire = new THREE.LineSegments(ribWireGeo, wireMaterial);
+                ribWire.rotation.copy(rib.rotation);
+                ribWire.position.copy(rib.position);
+                group.add(ribWire);
+                
+                group.add(rib);
+            });
+
+            // Wing Skin (upper and lower surfaces)
+            const skinShape = new THREE.Shape();
+            skinShape.moveTo(-2.5, 0);
+            skinShape.quadraticCurveTo(-0.8, 0, 2.5, 0);
+            
+            // Upper skin
+            const upperSkinGeo = new THREE.BoxGeometry(1.3, 0.02, 5);
+            const upperSkin = new THREE.Mesh(upperSkinGeo, skinMaterial);
+            upperSkin.position.set(-0.15, 0.22, 0);
+            upperSkin.userData = { name: 'skin' };
+            parts.skin = upperSkin;
+            group.add(upperSkin);
+
+            // Lower skin
+            const lowerSkinGeo = new THREE.BoxGeometry(1.3, 0.02, 5);
+            const lowerSkin = new THREE.Mesh(lowerSkinGeo, skinMaterial);
+            lowerSkin.position.set(-0.15, -0.22, 0);
+            lowerSkin.userData = { name: 'skin' };
+            group.add(lowerSkin);
+
+            // Leading edge
+            const leadingEdgeGeo = new THREE.CylinderGeometry(0.12, 0.12, 5, 12, 1, false, 0, Math.PI);
+            const leadingEdge = new THREE.Mesh(leadingEdgeGeo, skinMaterial);
+            leadingEdge.rotation.x = Math.PI / 2;
+            leadingEdge.rotation.z = Math.PI / 2;
+            leadingEdge.position.set(-0.8, 0, 0);
+            leadingEdge.userData = { name: 'skin' };
+            group.add(leadingEdge);
+
+            // Fuel Tank (inside wing)
+            const fuelTankGeo = new THREE.BoxGeometry(0.6, 0.25, 2.5);
+            const fuelTank = new THREE.Mesh(fuelTankGeo, fuelMaterial);
+            fuelTank.position.set(-0.2, 0, -0.5);
+            fuelTank.userData = { name: 'fueltank' };
+            parts.fueltank = fuelTank;
+            
+            const fuelWireGeo = new THREE.EdgesGeometry(fuelTankGeo);
+            const fuelWire = new THREE.LineSegments(fuelWireGeo, wireMaterial);
+            fuelWire.position.copy(fuelTank.position);
+            group.add(fuelWire);
+            group.add(fuelTank);
+
+            // Aileron (outboard trailing edge)
+            const aileronGeo = new THREE.BoxGeometry(0.35, 0.08, 1.5);
+            const aileron = new THREE.Mesh(aileronGeo, aileronMaterial);
+            aileron.position.set(0.45, 0, 1.7);
+            aileron.userData = { name: 'aileron' };
+            parts.aileron = aileron;
+            
+            const aileronWireGeo = new THREE.EdgesGeometry(aileronGeo);
+            const aileronWire = new THREE.LineSegments(aileronWireGeo, wireMaterial);
+            aileronWire.position.copy(aileron.position);
+            group.add(aileronWire);
+            group.add(aileron);
+
+            // Aileron hinge line
+            const hingeGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.5, 8);
+            const hingeMat = new THREE.MeshPhongMaterial({ color: 0xff6b6b });
+            const aileronHinge = new THREE.Mesh(hingeGeo, hingeMat);
+            aileronHinge.rotation.x = Math.PI / 2;
+            aileronHinge.position.set(0.28, 0, 1.7);
+            aileronHinge.userData = { name: 'aileron' };
+            group.add(aileronHinge);
+
+            // Flap (inboard trailing edge)
+            const flapGeo = new THREE.BoxGeometry(0.4, 0.08, 1.8);
+            const flap = new THREE.Mesh(flapGeo, flapMaterial);
+            flap.position.set(0.45, 0, -0.9);
+            flap.userData = { name: 'flap' };
+            parts.flap = flap;
+            
+            const flapWireGeo = new THREE.EdgesGeometry(flapGeo);
+            const flapWire = new THREE.LineSegments(flapWireGeo, wireMaterial);
+            flapWire.position.copy(flap.position);
+            group.add(flapWire);
+            group.add(flap);
+
+            // Flap hinge
+            const flapHinge = new THREE.Mesh(hingeGeo.clone(), hingeMat);
+            flapHinge.rotation.x = Math.PI / 2;
+            flapHinge.scale.y = 1.2;
+            flapHinge.position.set(0.25, 0, -0.9);
+            flapHinge.userData = { name: 'flap' };
+            group.add(flapHinge);
+
+            // Wing Strut
+            const strutGeo = new THREE.CylinderGeometry(0.04, 0.05, 2.5, 8);
+            const strut = new THREE.Mesh(strutGeo, strutMaterial);
+            strut.rotation.z = Math.PI / 4;
+            strut.position.set(-0.3, -1, -0.8);
+            strut.userData = { name: 'strut' };
+            parts.strut = strut;
+            
+            const strutWireGeo = new THREE.EdgesGeometry(strutGeo);
+            const strutWire = new THREE.LineSegments(strutWireGeo, wireMaterial);
+            strutWire.rotation.copy(strut.rotation);
+            strutWire.position.copy(strut.position);
+            group.add(strutWire);
+            group.add(strut);
+
+            // Strut fairing
+            const fairingGeo = new THREE.CylinderGeometry(0.06, 0.07, 2.3, 4);
+            const fairingMat = new THREE.MeshPhongMaterial({ 
+                color: 0x2d5a7b, 
+                transparent: true, 
+                opacity: 0.5 
+            });
+            const fairing = new THREE.Mesh(fairingGeo, fairingMat);
+            fairing.rotation.z = Math.PI / 4;
+            fairing.rotation.y = Math.PI / 4;
+            fairing.position.set(-0.3, -1, -0.8);
+            fairing.userData = { name: 'strut' };
+            group.add(fairing);
+
+            // Wing tip
+            const tipGeo = new THREE.SphereGeometry(0.15, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+            const tipMat = new THREE.MeshPhongMaterial({ color: 0x1a4a6e, transparent: true, opacity: 0.8 });
+            const wingTip = new THREE.Mesh(tipGeo, tipMat);
+            wingTip.rotation.x = Math.PI / 2;
+            wingTip.position.set(-0.3, 0, 2.5);
+            wingTip.scale.set(3, 1, 1.5);
+            wingTip.userData = { name: 'skin' };
+            group.add(wingTip);
+
+            // Position the whole wing
+            group.rotation.y = -0.3;
+            scene.add(group);
+        }
+
+        function updateCamera() {
+            const x = cameraDistance * Math.sin(currentRotation.y) * Math.cos(currentRotation.x);
+            const y = cameraDistance * Math.sin(currentRotation.x) + 0.5;
+            const z = cameraDistance * Math.cos(currentRotation.y) * Math.cos(currentRotation.x);
+            camera.position.set(x, y, z);
+            camera.lookAt(0, 0, 0);
+        }
+
+        function onMouseDown(e) {
+            isRotating = true;
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        }
+
+        function onMouseMove(e) {
+            if (!isRotating) {
+                updateHover(e);
+                return;
+            }
+
+            const deltaX = e.clientX - previousMousePosition.x;
+            const deltaY = e.clientY - previousMousePosition.y;
+
+            currentRotation.y += deltaX * 0.01;
+            currentRotation.x += deltaY * 0.01;
+            currentRotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, currentRotation.x));
+
+            updateCamera();
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        }
+
+        function onMouseUp() {
+            isRotating = false;
+        }
+
+        function onWheel(e) {
+            e.preventDefault();
+            cameraDistance += e.deltaY * 0.005;
+            cameraDistance = Math.max(3, Math.min(12, cameraDistance));
+            updateCamera();
+        }
+
+        let touchStartDistance = 0;
+        let lastTouchPosition = { x: 0, y: 0 };
+
+        function onTouchStart(e) {
+            if (e.touches.length === 1) {
+                isRotating = true;
+                lastTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2) {
+                isRotating = false;
+                touchStartDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+            }
+        }
+
+        function onTouchMove(e) {
+            e.preventDefault();
+            
+            if (e.touches.length === 1 && isRotating) {
+                const deltaX = e.touches[0].clientX - lastTouchPosition.x;
+                const deltaY = e.touches[0].clientY - lastTouchPosition.y;
+
+                currentRotation.y += deltaX * 0.01;
+                currentRotation.x += deltaY * 0.01;
+                currentRotation.x = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, currentRotation.x));
+
+                updateCamera();
+                lastTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else if (e.touches.length === 2) {
+                const currentDistance = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const delta = touchStartDistance - currentDistance;
+                cameraDistance += delta * 0.01;
+                cameraDistance = Math.max(3, Math.min(12, cameraDistance));
+                updateCamera();
+                touchStartDistance = currentDistance;
+            }
+        }
+
+        function onTouchEnd() {
+            isRotating = false;
+        }
+
+        function updateHover(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            const label = document.getElementById('hoverLabel');
+
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                if (object.userData && object.userData.name && partsData[object.userData.name]) {
+                    const data = partsData[object.userData.name];
+                    label.querySelector('h4').textContent = data.title;
+                    label.querySelector('p').textContent = 'Click for details';
+                    label.style.display = 'block';
+                    label.style.left = (e.clientX - rect.left + 15) + 'px';
+                    label.style.top = (e.clientY - rect.top + 15) + 'px';
+                    renderer.domElement.style.cursor = 'pointer';
+                    return;
+                }
+            }
+
+            label.style.display = 'none';
+            renderer.domElement.style.cursor = 'grab';
+        }
+
+        function onClick(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children, true);
+
+            if (intersects.length > 0) {
+                const object = intersects[0].object;
+                if (object.userData && object.userData.name) {
+                    showInfo(object.userData.name);
+                }
+            }
+        }
+
+        function showInfo(partName) {
+            const data = partsData[partName];
+            if (!data) return;
+
+            document.getElementById('infoTitle').textContent = data.title;
+            document.getElementById('infoDescription').textContent = data.description;
+            document.getElementById('infoComponents').innerHTML = 
+                data.components.map(c => `<li>${c}</li>`).join('');
+            document.getElementById('infoHazards').innerHTML = 
+                data.hazards.map(h => `<li>${h}</li>`).join('');
+
+            document.getElementById('infoPanel').classList.add('active');
+
+            // Highlight legend
+            document.querySelectorAll('.legend-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.part === partName) {
+                    item.classList.add('active');
+                }
+            });
+
+            // Highlight 3D part
+            highlightPart(partName);
+        }
+
+        function highlightPart(partName) {
+            // Reset all parts
+            Object.values(parts).forEach(part => {
+                if (part.material) {
+                    part.material.emissive = new THREE.Color(0x000000);
+                }
+            });
+
+            // Highlight selected
+            if (parts[partName] && parts[partName].material) {
+                parts[partName].material.emissive = new THREE.Color(0x4da6ff);
+                parts[partName].material.emissiveIntensity = 0.4;
+            }
+        }
+
+        function closeInfo() {
+            document.getElementById('infoPanel').classList.remove('active');
+            document.querySelectorAll('.legend-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            Object.values(parts).forEach(part => {
+                if (part.material) {
+                    part.material.emissive = new THREE.Color(0x000000);
+                }
+            });
+        }
+
+        function resetView() {
+            currentRotation = { x: 0.3, y: 0.5 };
+            cameraDistance = 6;
+            updateCamera();
+        }
+
+        function onResize() {
+            const container = document.getElementById('canvas3d');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+
+        // Initialize
+        init();
+        resetView();
+    </script>
+</body>
+</html>
